@@ -211,5 +211,15 @@ inputField.addEventListener('keypress', (e) => {
 window.addEventListener('DOMContentLoaded', () => {
     mettreAJourTelemetrie(null, 'Démarrage');
     ajouterLog('Initialisation de Léa AI terminée');
+    // Boutons de test rapide pour la démo
+document.querySelectorAll('.quick-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+        const exemple = btn.getAttribute('data-prompt');
+        if (exemple) {
+            inputField.value = exemple;
+            traiterDemande();
+        }
+    });
+});
     afficherMessage("Bonjour, je suis **Léa**. Que veux-tu créer ou analyser aujourd'hui ?", 'ia');
 });
