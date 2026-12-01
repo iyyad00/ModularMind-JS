@@ -57,8 +57,26 @@ function traiterDemande() {
     afficherMessage(texte, 'user');
     inputField.value = '';
 
+    // 1. Vérifier les commandes locales et la mémoire active
+    if (typeof CommandesLea !== 'undefined') {
+        const commande = CommandesLea.traiter(texte);
+        if (commande.gere) {
+            afficherMessage(commande.message, 'ia');
+            return;
+        }
+    }
+
+    // 2. Sinon, passer par l'orchestrateur de modules
     const resultat = ia.analyser(texte);
     const contenuMessage = resultat.message || resultat.msg || "Je n'ai pas compris.";
+
+    if (typeof CommandesLea !== 'undefined' && resultat.statut === 'OK') {
+        const exclu = CommandesLea.detecterExclusion(texte);
+        if (exclu && resultat.module === exclu) {
+            afficherMessage(`Noté, je n'activerai pas le module **${exclu}**. Précise ce que tu veux à la place.`, 'ia');
+            return;
+        }
+    }
 
     if (resultat.statut === 'OK') {
         const htmlConfirmation = `
@@ -99,6 +117,9 @@ window.confirmerAction = function (choix) {
 if (resetBtn) {
     resetBtn.addEventListener('click', () => {
         ia.reinitialiserMemoire();
+        if (typeof CommandesLea !== 'undefined') {
+            CommandesLea.reinitialiserFaits();
+        }
         chatWindow.innerHTML = '';
         afficherMessage("Mémoire réinitialisée. Système **Léa** prêt.", 'ia');
     });
