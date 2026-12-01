@@ -7,12 +7,41 @@ const inputField = document.getElementById('user-input');
 const sendBtn = document.getElementById('send-btn');
 
 /**
+ * Échappe les caractères HTML dangereux pour éviter les injections XSS
+ */
+function echapperHTML(str) {
+    return String(str)
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"')
+        .replace(/'/g, ''');
+}
+
+/**
+ * Formate un texte simple avec **gras** et retours à la ligne
+ */
+function formaterTexteIA(texte) {
+    return echapperHTML(texte)
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\n/g, '<br>');
+}
+
+/**
  * Affiche un message dans l'interface
  */
-function afficherMessage(texte, type) {
+function afficherMessage(texte, type, estHTMLBrut = false) {
     const div = document.createElement('div');
     div.className = `message ${type === 'user' ? 'user-msg' : 'ia-msg'}`;
-    div.innerHTML = texte;
+
+    if (type === 'user') {
+        div.textContent = texte;
+    } else if (estHTMLBrut) {
+        div.innerHTML = texte;
+    } else {
+        div.innerHTML = formaterTexteIA(texte);
+    }
+
     chatWindow.appendChild(div);
     chatWindow.scrollTop = chatWindow.scrollHeight;
 }
@@ -24,23 +53,20 @@ function traiterDemande() {
     const texte = inputField.value.trim();
     if (!texte) return;
 
-    // 1. Afficher le message de l'utilisateur
     afficherMessage(texte, 'user');
     inputField.value = '';
 
-    // 2. Analyser l'intention avec le 1er bout
     const resultat = ia.analyser(texte);
 
-    // 3. Réagir selon le résultat
-    if (resultat.statut === "OK") {
+    if (resultat.statut === 'OK') {
         const htmlConfirmation = `
-            ${resultat.msg}
+            ${formaterTexteIA(resultat.msg)}
             <div class="btn-group">
-                <button onclick="confirmerAction(true)">Oui</button>
-                <button onclick="confirmerAction(false)">Non</button>
+                <button type="button" onclick="confirmerAction(true)">Oui</button>
+                <button type="button" onclick="confirmerAction(false)">Non</button>
             </div>
         `;
-        afficherMessage(htmlConfirmation, 'ia');
+        afficherMessage(htmlConfirmation, 'ia', true);
     } else {
         afficherMessage(resultat.msg, 'ia');
     }
@@ -49,23 +75,31 @@ function traiterDemande() {
 /**
  * Gère la réponse aux boutons de confirmation
  */
-window.confirmerAction = function(choix) {
-    if (choix) {
+window.confirmerAction = function (choix) {
+    const moduleCible = ia.enAttente;
+
+    if (choix && moduleCible) {
         ia.apprendre();
-        afficherMessage(`Module **${ia.enAttente}** activé.`, 'ia');
+        afficherMessage(`Module **${moduleCible}** activé.`, 'ia');
+    } else if (choix && !moduleCible) {
+        afficherMessage("Aucun module en attente de confirmation.", 'ia');
     } else {
-        afficherMessage("D'accord, n'hésitez pas à être plus précis.", 'ia');
+        afficherMessage("D'accord, n'hésite pas à être plus précis.", 'ia');
     }
+
     ia.enAttente = null;
 };
 
 // Écouteurs d'événements
 sendBtn.addEventListener('click', traiterDemande);
 inputField.addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') traiterDemande();
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        traiterDemande();
+    }
 });
 
 // Message d'accueil au chargement
-window.onload = () => {
-    afficherMessage("Système prêt. Que voulez-vous fabriquer ?", 'ia');
-};
+window.addEventListener('DOMContentLoaded', () => {
+    afficherMessage("Système prêt. Que veux-tu fabriquer ?", 'ia');
+});
