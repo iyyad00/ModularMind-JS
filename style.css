@@ -1,4 +1,4 @@
-/* --- STYLE SIGNATURE MODULARMIND (GEMINI STYLE) --- */
+/* --- STYLE SIGNATURE LÉA AI (MODULARMIND) --- */
 :root {
     --bg-main: #131314;
     --bg-sidebar: #1e1f20;
@@ -8,6 +8,12 @@
     --border: #444746;
 }
 
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
 body {
     font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     background-color: var(--bg-main);
@@ -15,7 +21,8 @@ body {
     margin: 0;
     display: flex;
     justify-content: center;
-    height: 100vh;
+    min-height: 100vh;
+    min-height: 100dvh;
 }
 
 #app {
@@ -24,24 +31,39 @@ body {
     display: flex;
     flex-direction: column;
     height: 100vh;
+    height: 100dvh;
+}
+
+/* --- EN-TÊTE --- */
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    background-color: var(--bg-main);
 }
 
 header h1 {
-    font-size: 1.2rem;
-    padding: 20px;
+    font-size: 1.25rem;
     margin: 0;
     color: var(--accent);
-    border-bottom: 1px solid var(--border);
+    font-weight: 600;
+}
+
+#reset-btn {
+    padding: 6px 14px;
+    font-size: 0.85rem;
 }
 
 /* --- ZONE DE CHAT --- */
 #chat-window {
     flex: 1;
     overflow-y: auto;
-    padding: 24px;
+    padding: 24px 20px;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 18px;
 }
 
 .message {
@@ -50,10 +72,20 @@ header h1 {
     font-size: 15px;
     padding: 12px 18px;
     border-radius: 18px;
-    animation: fadeIn 0.3s ease;
+    word-wrap: break-word;
+    animation: fadeIn 0.25s ease;
 }
 
-@keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(5px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
 
 .ia-msg {
     align-self: flex-start;
@@ -69,9 +101,10 @@ header h1 {
 
 /* --- BOUTONS --- */
 .btn-group {
-    margin-top: 15px;
+    margin-top: 12px;
     display: flex;
-    gap: 12px;
+    gap: 10px;
+    flex-wrap: wrap;
 }
 
 button {
@@ -82,39 +115,55 @@ button {
     color: var(--accent);
     cursor: pointer;
     font-weight: 500;
+    font-size: 0.9rem;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 button:hover {
-    background: rgba(138, 180, 248, 0.1);
+    background: rgba(138, 180, 248, 0.12);
+    border-color: var(--accent);
 }
 
 /* --- ZONE DE SAISIE --- */
 #input-area {
-    padding: 20px;
+    padding: 14px 20px 20px;
     background: var(--bg-main);
 }
 
 .input-wrapper {
     display: flex;
     background: var(--bg-sidebar);
+    border: 1px solid var(--border);
     border-radius: 28px;
-    padding: 10px 20px;
+    padding: 8px 12px 8px 20px;
     align-items: center;
+    gap: 10px;
+}
+
+.input-wrapper:focus-within {
+    border-color: var(--accent);
 }
 
 input {
     flex: 1;
     background: transparent;
     border: none;
-    color: white;
+    color: var(--text-main);
     outline: none;
     font-size: 16px;
+    min-width: 0;
 }
 
 #send-btn {
-    background: none;
+    background: transparent;
     border: none;
     color: var(--accent);
-    font-size: 20px;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 8px 14px;
     cursor: pointer;
+}
+
+#send-btn:hover {
+    background: rgba(138, 180, 248, 0.14);
 }
