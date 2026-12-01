@@ -75,14 +75,17 @@ function traiterDemande() {
 }
 
 /**
- * Gère la réponse aux boutons de confirmation
+ * Gère la réponse aux boutons de confirmation et lance le module choisi
  */
 window.confirmerAction = function (choix) {
     const moduleCible = ia.enAttente;
 
     if (choix && moduleCible) {
         ia.apprendre();
-        afficherMessage(`Module **${moduleCible}** activé et vocabulaire mémorisé.`, 'ia');
+        const renduModule = typeof ModulesLea !== 'undefined'
+            ? ModulesLea.executer(moduleCible, ia.dernierePhrase)
+            : '';
+        afficherMessage(`<strong>Module ${echapperHTML(moduleCible)} activé :</strong>${renduModule}`, 'ia', true);
     } else if (choix && !moduleCible) {
         afficherMessage("Aucun module en attente de confirmation.", 'ia');
     } else {
