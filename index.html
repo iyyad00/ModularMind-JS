@@ -9,14 +9,26 @@
 <body>
 
     <div id="app">
-        
+
         <header>
             <h1>Léa AI</h1>
-            <button type="button" id="reset-btn" title="Réinitialiser la mémoire">Reset mémoire</button>
+            <div class="header-actions">
+                <button type="button" id="toggle-logs-btn" title="Afficher ou masquer le cerveau en direct">Logs / Cerveau</button>
+                <button type="button" id="reset-btn" title="Réinitialiser la mémoire">Reset mémoire</button>
+            </div>
         </header>
 
         <main id="chat-window">
         </main>
+
+        <aside id="brain-panel" class="brain-panel hidden" aria-label="Cerveau et logs en direct">
+            <div class="brain-header">
+                <strong>Cerveau & Logs en direct</strong>
+                <button type="button" id="clear-logs-btn" class="mini-btn">Effacer logs</button>
+            </div>
+            <div id="brain-telemetry" class="brain-telemetry">En attente d'une analyse...</div>
+            <div id="brain-logs" class="brain-logs"></div>
+        </aside>
 
         <footer id="input-area">
             <div class="input-wrapper">
