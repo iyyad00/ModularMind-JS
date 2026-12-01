@@ -44,17 +44,24 @@ function mettreAJourTelemetrie(resultat, source) {
         '<strong>Faits en mémoire :</strong> ' + nbFaits;
 }
 
+function remplacerTout(chaine, cible, remplacement) {
+    return String(chaine).split(cible).join(remplacement);
+}
+
 function echapperHTML(str) {
-    return String(str)
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>')
-        .replace(/"/g, '"')
-        .replace(/'/g, ''');
+    let s = String(str);
+    s = remplacerTout(s, '&', '&amp;');
+    s = remplacerTout(s, '<', '&lt;');
+    s = remplacerTout(s, '>', '&gt;');
+    s = remplacerTout(s, '"', '&quot;');
+    s = remplacerTout(s, "'", '&#39;');
+    return s;
 }
 
 function formaterTexteIA(texte) {
-    const propre = echapperHTML(texte).replace(/\n/g, '<br>');
+    let propre = echapperHTML(texte);
+    propre = remplacerTout(propre, '\r\n', '<br>');
+    propre = remplacerTout(propre, '\n', '<br>');
     const parties = propre.split('**');
     let sortie = '';
     for (let i = 0; i < parties.length; i++) {
