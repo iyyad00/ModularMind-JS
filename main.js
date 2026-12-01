@@ -58,11 +58,11 @@ function mettreAJourTelemetrie(resultat, source = 'Orchestrateur') {
  */
 function echapperHTML(str) {
     return String(str)
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">")
-        .replace(/"/g, """)
-        .replace(/'/g, "'");
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }
 
 /**
@@ -70,8 +70,8 @@ function echapperHTML(str) {
  */
 function formaterTexteIA(texte) {
     return echapperHTML(texte)
-        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-        .replace(/\n/g, "<br>");
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\n/g, '<br>');
 }
 
 /**
@@ -198,6 +198,17 @@ if (resetBtn) {
     });
 }
 
+// Boutons de test rapide pour la démo
+document.querySelectorAll('.quick-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+        const exemple = btn.getAttribute('data-prompt');
+        if (exemple) {
+            inputField.value = exemple;
+            traiterDemande();
+        }
+    });
+});
+
 // Écouteurs d'événements
 sendBtn.addEventListener('click', traiterDemande);
 inputField.addEventListener('keypress', (e) => {
@@ -211,15 +222,5 @@ inputField.addEventListener('keypress', (e) => {
 window.addEventListener('DOMContentLoaded', () => {
     mettreAJourTelemetrie(null, 'Démarrage');
     ajouterLog('Initialisation de Léa AI terminée');
-    // Boutons de test rapide pour la démo
-document.querySelectorAll('.quick-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-        const exemple = btn.getAttribute('data-prompt');
-        if (exemple) {
-            inputField.value = exemple;
-            traiterDemande();
-        }
-    });
-});
     afficherMessage("Bonjour, je suis **Léa**. Que veux-tu créer ou analyser aujourd'hui ?", 'ia');
 });
