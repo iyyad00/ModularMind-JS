@@ -1,7 +1,5 @@
-// Initialisation du cerveau (Analyseur)
 const ia = new OrchestrateurIA();
 
-// Récupération des éléments du DOM
 const chatWindow = document.getElementById('chat-window');
 const inputField = document.getElementById('user-input');
 const sendBtn = document.getElementById('send-btn');
@@ -21,29 +19,29 @@ function ajouterLog(texte) {
     });
     const ligne = document.createElement('div');
     ligne.className = 'log-line';
-    ligne.textContent = `[${heure}] ${texte}`;
+    ligne.textContent = '[' + heure + '] ' + texte;
     brainLogs.prepend(ligne);
 }
 
-function mettreAJourTelemetrie(resultat, source = 'Orchestrateur') {
+function mettreAJourTelemetrie(resultat, source) {
     if (!brainTelemetry) return;
-
+    const modeSource = source || 'Orchestrateur';
     const faits = typeof CommandesLea !== 'undefined' ? CommandesLea.chargerFaits() : { profil: {}, notes: [] };
     const nbFaits = Object.keys(faits.profil || {}).length + (faits.notes || []).length;
 
     const scoresTexte = resultat && resultat.scores
-        ? Object.entries(resultat.scores).map(([k, v]) => `${k}: ${v}`).join(' | ')
+        ? Object.entries(resultat.scores).map(function (entry) { return entry[0] + ': ' + entry[1]; }).join(' | ')
         : 'N/A';
 
     const moduleTexte = resultat && resultat.module ? resultat.module : 'Aucun';
-    const statutTexte = resultat && resultat.statut ? resultat.statut : source;
+    const statutTexte = resultat && resultat.statut ? resultat.statut : modeSource;
 
     brainTelemetry.innerHTML =
-        `<strong>Source :</strong> ${echapperHTML(source)} • ` +
-        `<strong>Statut :</strong> ${echapperHTML(statutTexte)} • ` +
-        `<strong>Module :</strong> ${echapperHTML(moduleTexte)}<br>` +
-        `<strong>Scores :</strong> ${echapperHTML(scoresTexte)} • ` +
-        `<strong>Faits en mémoire :</strong> ${nbFaits}`;
+        '<strong>Source :</strong> ' + echapperHTML(modeSource) + ' • ' +
+        '<strong>Statut :</strong> ' + echapperHTML(statutTexte) + ' • ' +
+        '<strong>Module :</strong> ' + echapperHTML(moduleTexte) + '<br>' +
+        '<strong>Scores :</strong> ' + echapperHTML(scoresTexte) + ' • ' +
+        '<strong>Faits en mémoire :</strong> ' + nbFaits;
 }
 
 function echapperHTML(str) {
@@ -56,14 +54,22 @@ function echapperHTML(str) {
 }
 
 function formaterTexteIA(texte) {
-    return echapperHTML(texte)
-        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-        .replace(/\n/g, '<br>');
+    const propre = echapperHTML(texte).replace(/\n/g, '<br>');
+    const parties = propre.split('**');
+    let sortie = '';
+    for (let i = 0; i < parties.length; i++) {
+        if (i % 2 === 1) {
+            sortie += '<strong>' + parties[i] + '</strong>';
+        } else {
+            sortie += parties[i];
+        }
+    }
+    return sortie;
 }
 
-function afficherMessage(texte, type, estHTMLBrut = false) {
+function afficherMessage(texte, type, estHTMLBrut) {
     const div = document.createElement('div');
-    div.className = `message ${type === 'user' ? 'user-msg' : 'ia-msg'}`;
+    div.className = 'message ' + (type === 'user' ? 'user-msg' : 'ia-msg');
 
     if (type === 'user') {
         div.textContent = texte;
@@ -83,7 +89,7 @@ function traiterDemande() {
 
     afficherMessage(texte, 'user');
     inputField.value = '';
-    ajouterLog(`Entrée utilisateur : "${texte}"`);
+    ajouterLog('Entrée utilisateur : "' + texte + '"');
 
     if (typeof CommandesLea !== 'undefined') {
         const commande = CommandesLea.traiter(texte);
@@ -98,26 +104,25 @@ function traiterDemande() {
     const resultat = ia.analyser(texte);
     const contenuMessage = resultat.message || resultat.msg || "Je n'ai pas compris.";
 
-    ajouterLog(`Analyse -> statut=${resultat.statut || 'INCONNU'}, module=${resultat.module || 'aucun'}`);
+    ajouterLog('Analyse -> statut=' + (resultat.statut || 'INCONNU') + ', module=' + (resultat.module || 'aucun'));
     mettreAJourTelemetrie(resultat, 'OrchestrateurIA');
 
     if (typeof CommandesLea !== 'undefined' && resultat.statut === 'OK') {
         const exclu = CommandesLea.detecterExclusion(texte);
         if (exclu && resultat.module === exclu) {
-            ajouterLog(`Exclusion détectée pour ${exclu}`);
-            afficherMessage(`Noté, je n'activerai pas le module **${exclu}**. Précise ce que tu veux à la place.`, 'ia');
+            ajouterLog('Exclusion détectée pour ' + exclu);
+            afficherMessage("Noté, je n'activerai pas le module **" + exclu + "**. Précise ce que tu veux à la place.", 'ia');
             return;
         }
     }
 
     if (resultat.statut === 'OK') {
-        const htmlConfirmation = `
-            ${formaterTexteIA(contenuMessage)}
-            <div class="btn-group">
-                <button type="button" onclick="confirmerAction(true)">Oui</button>
-                <button type="button" onclick="confirmerAction(false)">Non</button>
-            </div>
-        `;
+        const htmlConfirmation =
+            formaterTexteIA(contenuMessage) +
+            '<div class="btn-group">' +
+            '<button type="button" onclick="confirmerAction(true)">Oui</button>' +
+            '<button type="button" onclick="confirmerAction(false)">Non</button>' +
+            '</div>';
         afficherMessage(htmlConfirmation, 'ia', true);
     } else {
         afficherMessage(contenuMessage, 'ia');
@@ -129,11 +134,11 @@ window.confirmerAction = function (choix) {
 
     if (choix && moduleCible) {
         ia.apprendre();
-        ajouterLog(`Confirmation OUI -> exécution ${moduleCible}`);
+        ajouterLog('Confirmation OUI -> exécution ' + moduleCible);
         const renduModule = typeof ModulesLea !== 'undefined'
             ? ModulesLea.executer(moduleCible, ia.dernierePhrase)
             : '';
-        afficherMessage(`<strong>Module ${echapperHTML(moduleCible)} activé :</strong>${renduModule}`, 'ia', true);
+        afficherMessage('<strong>Module ' + echapperHTML(moduleCible) + ' activé :</strong>' + renduModule, 'ia', true);
     } else if (choix && !moduleCible) {
         ajouterLog('Confirmation OUI sans module en attente');
         afficherMessage("Aucun module en attente de confirmation.", 'ia');
@@ -146,20 +151,20 @@ window.confirmerAction = function (choix) {
 };
 
 if (toggleLogsBtn && brainPanel) {
-    toggleLogsBtn.addEventListener('click', () => {
+    toggleLogsBtn.addEventListener('click', function () {
         brainPanel.classList.toggle('hidden');
         ajouterLog(brainPanel.classList.contains('hidden') ? 'Panneau cerveau masqué' : 'Panneau cerveau affiché');
     });
 }
 
 if (clearLogsBtn && brainLogs) {
-    clearLogsBtn.addEventListener('click', () => {
+    clearLogsBtn.addEventListener('click', function () {
         brainLogs.innerHTML = '';
     });
 }
 
 if (resetBtn) {
-    resetBtn.addEventListener('click', () => {
+    resetBtn.addEventListener('click', function () {
         ia.reinitialiserMemoire();
         if (typeof CommandesLea !== 'undefined') {
             CommandesLea.reinitialiserFaits();
@@ -171,8 +176,8 @@ if (resetBtn) {
     });
 }
 
-document.querySelectorAll('.quick-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
+document.querySelectorAll('.quick-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
         const exemple = btn.getAttribute('data-prompt');
         if (exemple) {
             inputField.value = exemple;
@@ -186,7 +191,7 @@ if (sendBtn) {
 }
 
 if (inputField) {
-    inputField.addEventListener('keypress', (e) => {
+    inputField.addEventListener('keypress', function (e) {
         if (e.key === 'Enter') {
             e.preventDefault();
             traiterDemande();
@@ -194,7 +199,7 @@ if (inputField) {
     });
 }
 
-window.addEventListener('DOMContentLoaded', () => {
+window.addEventListener('DOMContentLoaded', function () {
     mettreAJourTelemetrie(null, 'Démarrage');
     ajouterLog('Initialisation de Léa AI terminée');
     afficherMessage("Bonjour, je suis **Léa**. Que veux-tu créer ou analyser aujourd'hui ?", 'ia');
