@@ -5,6 +5,7 @@ const ia = new OrchestrateurIA();
 const chatWindow = document.getElementById('chat-window');
 const inputField = document.getElementById('user-input');
 const sendBtn = document.getElementById('send-btn');
+const resetBtn = document.getElementById('reset-btn');
 
 /**
  * Échappe les caractères HTML dangereux pour éviter les injections XSS
@@ -57,10 +58,11 @@ function traiterDemande() {
     inputField.value = '';
 
     const resultat = ia.analyser(texte);
+    const contenuMessage = resultat.message || resultat.msg || "Je n'ai pas compris.";
 
     if (resultat.statut === 'OK') {
         const htmlConfirmation = `
-            ${formaterTexteIA(resultat.msg)}
+            ${formaterTexteIA(contenuMessage)}
             <div class="btn-group">
                 <button type="button" onclick="confirmerAction(true)">Oui</button>
                 <button type="button" onclick="confirmerAction(false)">Non</button>
@@ -68,7 +70,7 @@ function traiterDemande() {
         `;
         afficherMessage(htmlConfirmation, 'ia', true);
     } else {
-        afficherMessage(resultat.msg, 'ia');
+        afficherMessage(contenuMessage, 'ia');
     }
 }
 
@@ -80,15 +82,24 @@ window.confirmerAction = function (choix) {
 
     if (choix && moduleCible) {
         ia.apprendre();
-        afficherMessage(`Module **${moduleCible}** activé.`, 'ia');
+        afficherMessage(`Module **${moduleCible}** activé et vocabulaire mémorisé.`, 'ia');
     } else if (choix && !moduleCible) {
         afficherMessage("Aucun module en attente de confirmation.", 'ia');
     } else {
-        afficherMessage("D'accord, n'hésite pas à être plus précis.", 'ia');
+        afficherMessage("D'accord, précise un peu plus ta demande.", 'ia');
     }
 
     ia.enAttente = null;
 };
+
+// Réinitialisation de la mémoire locale
+if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+        ia.reinitialiserMemoire();
+        chatWindow.innerHTML = '';
+        afficherMessage("Mémoire réinitialisée. Système **Léa** prêt.", 'ia');
+    });
+}
 
 // Écouteurs d'événements
 sendBtn.addEventListener('click', traiterDemande);
@@ -101,5 +112,5 @@ inputField.addEventListener('keypress', (e) => {
 
 // Message d'accueil au chargement
 window.addEventListener('DOMContentLoaded', () => {
-    afficherMessage("Système prêt. Que veux-tu fabriquer ?", 'ia');
+    afficherMessage("Bonjour, je suis **Léa**. Que veux-tu créer ou analyser aujourd'hui ?", 'ia');
 });
