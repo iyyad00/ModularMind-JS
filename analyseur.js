@@ -1,177 +1,152 @@
-/**
- * ModularMind / Leia AI - Analyseur d'Intention (v2)
- * Combine normalisation, bigrams, pondération et apprentissage local.
- */
 class OrchestrateurIA {
     constructor() {
-        const memoire = localStorage.getItem('mm_brain_v2');
-        const catalogueDefaut = {
-            "Développement": {
-                tokens: ["code", "script", "js", "html", "css", "site", "web", "app", "fonction", "api", "bug", "serveur", "algo"],
-                bigrams: ["page web", "site web", "code source", "base donnees", "intelligence artificielle"]
-            },
-            "Design": {
-                tokens: ["image", "logo", "photo", "dessin", "graphisme", "icone", "couleur", "maquette", "ui", "ux", "visuel", "style"],
-                bigrams: ["charte graphique", "identite visuelle", "interface utilisateur", "palette couleur"]
-            },
-            "Vision": {
-                tokens: ["vision", "classifier", "classification", "objet", "detecter", "detection", "camera", "cnn", "reconnaissance"],
-                bigrams: ["vision ordinateur", "reseau neurone", "analyse image", "reconnaissance objet"]
-            }
+        this.cleMemoire = 'lea_ai_memoire_v2';
+        this.baseConnaissances = {
+            Developpement: ['code', 'coder', 'developpement', 'html', 'css', 'js', 'javascript', 'bouton', 'jeu', 'morpion', 'composant', 'fonction', 'bug', 'site'],
+            Design: ['design', 'couleur', 'couleurs', 'palette', 'theme', 'style', 'interface', 'ui', 'ux', 'harmonieux', 'typo'],
+            Vision: ['vision', 'image', 'photo', 'analyser', 'luminosite', 'resolution', 'couleur dominante', 'canvas', 'importer']
         };
-
-        this.catalogue = memoire ? JSON.parse(memoire) : catalogueDefaut;
-        this.verbesAction = ["faire", "creer", "fabriquer", "generer", "concevoir", "analyser", "detecter", "construire"];
-        this.stopWords = ["le", "la", "les", "un", "une", "des", "de", "du", "et", "ou", "pour", "avec", "sur", "dans", "mon", "ma", "mes", "je", "tu"];
+        this.memoireApprise = this.chargerMemoire();
         this.enAttente = null;
-        this.dernierePhrase = "";
+        this.dernierePhrase = '';
+        this.dernierRaisonnement = [];
     }
 
-    /**
-     * Nettoie, retire les accents et normalise légèrement les mots
-     */
-    normaliser(texte) {
-        return texte
-            .toLowerCase()
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "")
-            .replace(/[^a-z0-9\s]/g, " ")
-            .trim();
-    }
-
-    /**
-     * Réduit les pluriels simples pour rapprocher les variantes
-     */
-    racineSimple(mot) {
-        if (mot.length > 4 && mot.endsWith("aux")) return mot.slice(0, -3) + "al";
-        if (mot.length > 3 && mot.endsWith("s")) return mot.slice(0, -1);
-        return mot;
-    }
-
-    /**
-     * Extrait les mots utiles et les paires de mots consécutifs (bigrams)
-     */
-    extraireTraits(texteNormalise) {
-        const motsBruts = texteNormalise.split(/\s+/).filter(Boolean);
-        const tokens = motsBruts
-            .filter(m => !this.stopWords.includes(m))
-            .map(m => this.racineSimple(m));
-
-        const bigrams = [];
-        for (let i = 0; i < tokens.length - 1; i++) {
-            bigrams.push(`${tokens[i]} ${tokens[i + 1]}`);
+    chargerMemoire() {
+        try {
+            const brut = localStorage.getItem(this.cleMemoire);
+            return brut ? JSON.parse(brut) : { Developpement: [], Design: [], Vision: [] };
+        } catch (e) {
+            return { Developpement: [], Design: [], Vision: [] };
         }
-
-        return { tokens, bigrams };
     }
 
-    /**
-     * Calcule l'importance d'un terme selon le nombre de catégories qui le possèdent
-     */
-    poidsSpecifique(terme, categorieCible) {
-        let nbCategories = 0;
-        for (const [cat, data] of Object.entries(this.catalogue)) {
-            const normTokens = data.tokens.map(t => this.racineSimple(this.normaliser(t)));
-            const normBigrams = data.bigrams.map(b => this.normaliser(b));
-            if (normTokens.includes(terme) || normBigrams.includes(terme)) {
-                nbCategories++;
+    sauvegarderMemoire() {
+        try {
+            localStorage.setItem(this.cleMemoire, JSON.stringify(this.memoireApprise));
+        } catch (e) {
+            // Ignorer si le stockage est indisponible
+        }
+    }
+
+    reinitialiserMemoire() {
+        this.memoireApprise = { Developpement: [], Design: [], Vision: [] };
+        this.enAttente = null;
+        this.dernierePhrase = '';
+        this.dernierRaisonnement = [];
+        this.sauvegarderMemoire();
+    }
+
+    normaliser(texte) {
+        return String(texte || '')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '');
+    }
+
+    extraireMotsUtiles(texteNormalise) {
+        const stopwords = ['le', 'la', 'les', 'un', 'une', 'des', 'de', 'du', 'et', 'ou', 'pour', 'avec', 'dans', 'sur', 'je', 'tu', 'il', 'elle', 'nous', 'vous', 'ils', 'elles', 'moi', 'mon', 'ma', 'mes', 'ton', 'ta', 'tes', 'ce', 'cette', 'ces', 'qui', 'que', 'quoi', 'est', 'suis', 'faire', 'fais'];
+        const bruts = texteNormalise.split(/[^a-z0-9]+/);
+        const utiles = [];
+        for (let i = 0; i < bruts.length; i++) {
+            const mot = bruts[i].trim();
+            if (mot.length >= 2 && stopwords.indexOf(mot) === -1 && utiles.indexOf(mot) === -1) {
+                utiles.push(mot);
             }
         }
-        return nbCategories <= 1 ? 3.0 : 1.5;
+        return utiles;
     }
 
-    /**
-     * Analyse l'intention et retourne un score détaillé
-     */
     analyser(phrase) {
         this.dernierePhrase = phrase;
-        const propre = this.normaliser(phrase);
-        const { tokens, bigrams } = this.extraireTraits(propre);
+        const etapes = [];
+        const texteNorm = this.normaliser(phrase);
+        const motsUtiles = this.extraireMotsUtiles(texteNorm);
 
-        const scores = {};
-        const totalCategories = Object.keys(this.catalogue).length;
-        const aVerbeAction = tokens.some(t => this.verbesAction.includes(this.racineSimple(t)));
+        etapes.push('1. Tokens utiles : ' + (motsUtiles.length ? motsUtiles.join(', ') : 'aucun'));
 
-        for (const [cat, data] of Object.entries(this.catalogue)) {
-            const catTokens = new Set(data.tokens.map(t => this.racineSimple(this.normaliser(t))));
-            const catBigrams = new Set(data.bigrams.map(b => this.normaliser(b)));
+        const aNegation = texteNorm.indexOf(' pas ') !== -1 || texteNorm.indexOf(' sans ') !== -1 || texteNorm.indexOf("n'") !== -1 || texteNorm.indexOf('ne ') === 0;
+        const estQuestion = phrase.indexOf('?') !== -1 || texteNorm.indexOf('comment') !== -1 || texteNorm.indexOf('pourquoi') !== -1;
+        etapes.push('2. Contexte : ' + (aNegation ? 'négation détectée' : 'forme affirmative') + ', ' + (estQuestion ? 'question' : 'demande directe'));
 
-            let score = 0;
+        const scores = { Developpement: 0, Design: 0, Vision: 0 };
+        const modules = Object.keys(scores);
 
-            for (const token of tokens) {
-                if (catTokens.has(token)) {
-                    score += this.poidsSpecifique(token, cat);
+        for (let m = 0; m < modules.length; m++) {
+            const nomModule = modules[m];
+            const base = this.baseConnaissances[nomModule] || [];
+            const appris = this.memoireApprise[nomModule] || [];
+
+            for (let i = 0; i < base.length; i++) {
+                if (texteNorm.indexOf(base[i]) !== -1) {
+                    scores[nomModule] += 2.5;
                 }
             }
-
-            for (const bigram of bigrams) {
-                if (catBigrams.has(bigram)) {
-                    score += 4.5;
+            for (let j = 0; j < appris.length; j++) {
+                if (texteNorm.indexOf(appris[j]) !== -1) {
+                    scores[nomModule] += 1.5;
                 }
             }
-
-            if (score > 0 && aVerbeAction) {
-                score += 0.75;
-            }
-
-            scores[cat] = Number(score.toFixed(2));
         }
 
-        const tries = Object.entries(scores).sort((a, b) => b[1] - a[1]);
-        const [meilleurCat, meilleurScore] = tries[0];
-        const [, deuxiemeScore] = tries[1] || ["", 0];
+        etapes.push('3. Scores : Dev=' + scores.Developpement + ', Design=' + scores.Design + ', Vision=' + scores.Vision);
 
-        if (meilleurScore === 0 || (totalCategories > 1 && meilleurScore - deuxiemeScore < 0.75)) {
+        const tries = modules.slice().sort(function (a, b) { return scores[b] - scores[a]; });
+        const meilleur = tries[0];
+        const second = tries[1];
+
+        if (scores[meilleur] === 0) {
+            etapes.push('4. Décision : aucun signal fort -> demande de précision');
+            this.enAttente = null;
+            this.dernierRaisonnement = etapes;
             return {
-                statut: "FLOU",
-                scores,
+                statut: 'INCONNU',
+                module: null,
+                scores: scores,
+                raisonnement: etapes,
                 message: "Je n'ai pas assez d'éléments pour trancher. Tu veux du **Développement**, du **Design** ou de la **Vision** ?"
             };
         }
 
-        this.enAttente = meilleurCat;
+        if (scores[second] > 0 && Math.abs(scores[meilleur] - scores[second]) < 1.5) {
+            etapes.push('4. Décision : ambiguïté entre ' + meilleur + ' et ' + second);
+            this.enAttente = meilleur;
+            this.dernierRaisonnement = etapes;
+            return {
+                statut: 'AMBIGU',
+                module: meilleur,
+                scores: scores,
+                raisonnement: etapes,
+                message: "J'hésite entre **" + meilleur + "** et **" + second + "**. Tu penches plutôt pour **" + meilleur + "** ?"
+            };
+        }
+
+        etapes.push('4. Décision : module retenu -> ' + meilleur);
+        this.enAttente = meilleur;
+        this.dernierRaisonnement = etapes;
+
         return {
-            statut: "OK",
-            intention: meilleurCat,
-            scores,
-            message: `Intention détectée : **${meilleurCat}** (score ${meilleurScore}). Activer ce module ?`
+            statut: 'OK',
+            module: meilleur,
+            scores: scores,
+            raisonnement: etapes,
+            message: 'Intention détectée : **' + meilleur + '** (score ' + scores[meilleur] + '). Activer ce module ?'
         };
     }
 
-    /**
-     * Mémorise les nouveaux mots utiles associés à l'intention validée
-     */
     apprendre() {
         if (!this.enAttente || !this.dernierePhrase) return;
+        const texteNorm = this.normaliser(this.dernierePhrase);
+        const mots = this.extraireMotsUtiles(texteNorm);
+        const cible = this.memoireApprise[this.enAttente] || [];
 
-        const propre = this.normaliser(this.dernierePhrase);
-        const { tokens, bigrams } = this.extraireTraits(propre);
-        const cible = this.catalogue[this.enAttente];
-
-        const tokensExistants = new Set(cible.tokens.map(t => this.racineSimple(this.normaliser(t))));
-        const bigramsExistants = new Set(cible.bigrams.map(b => this.normaliser(b)));
-
-        for (const token of tokens) {
-            if (token.length >= 3 && !this.verbesAction.includes(token) && !tokensExistants.has(token)) {
-                cible.tokens.push(token);
-                tokensExistants.add(token);
+        for (let i = 0; i < mots.length; i++) {
+            if (mots[i].length >= 4 && cible.indexOf(mots[i]) === -1) {
+                cible.push(mots[i]);
             }
         }
 
-        for (const bigram of bigrams) {
-            if (!bigramsExistants.has(bigram)) {
-                cible.bigrams.push(bigram);
-                bigramsExistants.add(bigram);
-            }
-        }
-
-        localStorage.setItem('mm_brain_v2', JSON.stringify(this.catalogue));
-    }
-
-    /**
-     * Réinitialise la mémoire locale si besoin
-     */
-    reinitialiserMemoire() {
-        localStorage.removeItem('mm_brain_v2');
+        this.memoireApprise[this.enAttente] = cible.slice(-25);
+        this.sauvegarderMemoire();
     }
 }
