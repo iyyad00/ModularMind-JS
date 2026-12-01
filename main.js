@@ -50,11 +50,11 @@ function remplacerTout(chaine, cible, remplacement) {
 
 function echapperHTML(str) {
     let s = String(str);
-    s = remplacerTout(s, '&', '&amp;');
-    s = remplacerTout(s, '<', '&lt;');
-    s = remplacerTout(s, '>', '&gt;');
-    s = remplacerTout(s, '"', '&quot;');
-    s = remplacerTout(s, "'", '&#39;');
+    s = remplacerTout(s, '&', '&');
+    s = remplacerTout(s, '<', '<');
+    s = remplacerTout(s, '>', '>');
+    s = remplacerTout(s, '"', '"');
+    s = remplacerTout(s, "'", ''');
     return s;
 }
 
@@ -110,6 +110,12 @@ function traiterDemande() {
 
     const resultat = ia.analyser(texte);
     const contenuMessage = resultat.message || resultat.msg || "Je n'ai pas compris.";
+
+    if (Array.isArray(resultat.raisonnement)) {
+        for (let i = 0; i < resultat.raisonnement.length; i++) {
+            ajouterLog(resultat.raisonnement[i]);
+        }
+    }
 
     ajouterLog('Analyse -> statut=' + (resultat.statut || 'INCONNU') + ', module=' + (resultat.module || 'aucun'));
     mettreAJourTelemetrie(resultat, 'OrchestrateurIA');
@@ -208,6 +214,3 @@ if (inputField) {
 
 window.addEventListener('DOMContentLoaded', function () {
     mettreAJourTelemetrie(null, 'Démarrage');
-    ajouterLog('Initialisation de Léa AI terminée');
-    afficherMessage("Bonjour, je suis **Léa**. Que veux-tu créer ou analyser aujourd'hui ?", 'ia');
-});
