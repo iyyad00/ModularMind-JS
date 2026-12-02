@@ -72,8 +72,83 @@ const ModulesLea = {
         let apercu = '';
         let code = '';
 
+        // 0. Jeu de devinette (nombre secret) interactif
+        if (min.indexOf('devinette') !== -1 || min.indexOf('juste prix') !== -1 || min.indexOf('nombre secret') !== -1 || min.indexOf('deviner') !== -1) {
+            const idDev = 'dev-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+            titre = 'Jeu de devinette (1 à 100) — HTML + CSS + JS';
+            apercu = [
+                '<div id="' + idDev + '" style="max-width:300px;display:flex;flex-direction:column;gap:8px;">',
+                '<div style="font-size:0.88rem;color:#c9d2e3;">Devine le nombre entre <strong>1</strong> et <strong>100</strong> :</div>',
+                '<div style="display:flex;gap:6px;">',
+                '<input type="number" min="1" max="100" placeholder="Ex: 42" style="width:110px;padding:7px 10px;border-radius:8px;border:1px solid #2b3245;background:#111520;color:#eef1f6;">',
+                '<button type="button" class="dev-valider" style="padding:7px 12px;border-radius:8px;border:none;background:' + params.couleur + ';color:#0b0e14;font-weight:700;cursor:pointer;">Tester</button>',
+                '<button type="button" class="dev-reset" style="padding:7px 10px;border-radius:8px;border:1px solid #384461;background:#161b26;color:#eef1f6;font-size:0.8rem;cursor:pointer;">Nouveau</button>',
+                '</div>',
+                '<div class="dev-msg" style="font-size:0.88rem;color:#9ab8ff;min-height:20px;"></div>',
+                '</div>'
+            ].join('');
+
+            setTimeout(function () {
+                const root = document.getElementById(idDev);
+                if (!root) return;
+                const input = root.querySelector('input');
+                const btnTest = root.querySelector('.dev-valider');
+                const btnReset = root.querySelector('.dev-reset');
+                const msg = root.querySelector('.dev-msg');
+
+                let secret = Math.floor(Math.random() * 100) + 1;
+                let essais = 0;
+
+                function reinitialiser() {
+                    secret = Math.floor(Math.random() * 100) + 1;
+                    essais = 0;
+                    input.value = '';
+                    msg.textContent = 'Nouveau nombre secret choisi !';
+                }
+
+                btnTest.addEventListener('click', function () {
+                    const val = parseInt(input.value, 10);
+                    if (isNaN(val) || val < 1 || val > 100) {
+                        msg.textContent = 'Entre un nombre entre 1 et 100.';
+                        return;
+                    }
+                    essais++;
+                    if (val < secret) {
+                        msg.textContent = 'C\'est PLUS grand que ' + val + ' (essai ' + essais + ').';
+                    } else if (val > secret) {
+                        msg.textContent = 'C\'est PLUS petit que ' + val + ' (essai ' + essais + ').';
+                    } else {
+                        msg.innerHTML = 'Bravo ! C\'était bien <strong>' + secret + '</strong> en ' + essais + ' essai(s).';
+                    }
+                });
+
+                btnReset.addEventListener('click', reinitialiser);
+            }, 30);
+
+            code = [
+                '<div id="jeu-devinette">',
+                '  <p>Devine entre 1 et 100 :</p>',
+                '  <input type="number" id="essai" min="1" max="100">',
+                '  <button id="verifier">Verifier</button>',
+                '  <p id="indice"></p>',
+                '</div>',
+                '',
+                '<script>',
+                'const secret = Math.floor(Math.random() * 100) + 1;',
+                'let coups = 0;',
+                'document.getElementById("verifier").addEventListener("click", () => {',
+                '  const n = Number(document.getElementById("essai").value);',
+                '  coups++;',
+                '  const indice = document.getElementById("indice");',
+                '  if (n < secret) indice.textContent = "Plus grand !";',
+                '  else if (n > secret) indice.textContent = "Plus petit !";',
+                '  else indice.textContent = "Trouve en " + coups + " coups !";',
+                '});',
+                '</script>'
+            ].join('\n');
+        }
         // 1. Jeu de Morpion (Tic-Tac-Toe) complet et jouable
-        if (min.indexOf('morpion') !== -1 || min.indexOf('tic') !== -1 || min.indexOf('jeu') !== -1) {
+        else if (min.indexOf('morpion') !== -1 || min.indexOf('tic') !== -1 || min.indexOf('tac') !== -1) {
             const idGrille = 'ttt-' + Date.now();
             titre = 'Jeu de Morpion complet (HTML + CSS + JS)';
             apercu = [
