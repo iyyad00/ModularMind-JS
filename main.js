@@ -19,7 +19,7 @@ function ajouterLog(texte) {
     });
     const ligne = document.createElement('div');
     ligne.className = 'log-line';
-    ligne.textContent = '[' + heure + '] ' + String(texte);
+    ligne.textContent = '[' + heure + '] ' + texte;
     brainLogs.prepend(ligne);
 }
 
@@ -49,19 +49,17 @@ function remplacerTout(chaine, cible, remplacement) {
 }
 
 function echapperHTML(str) {
-    let s = String(str ?? '');
-    s = remplacerTout(s, '&', '&');
-    s = remplacerTout(s, '<', '<');
-    s = remplacerTout(s, '>', '>');
-    s = remplacerTout(s, String.fromCharCode(34), '"');
-    s = remplacerTout(s, String.fromCharCode(39), ''');
+    let s = String(str);
+    s = remplacerTout(s, '&', '&amp;');
+    s = remplacerTout(s, '<', '&lt;');
+    s = remplacerTout(s, '>', '&gt;');
     return s;
 }
 
 function formaterTexteIA(texte) {
     let propre = echapperHTML(texte);
-    propre = remplacerTout(propre, String.fromCharCode(13, 10), '<br>');
-    propre = remplacerTout(propre, String.fromCharCode(10), '<br>');
+    propre = remplacerTout(propre, '\r\n', '<br>');
+    propre = remplacerTout(propre, '\n', '<br>');
     const parties = propre.split('**');
     let sortie = '';
     for (let i = 0; i < parties.length; i++) {
@@ -75,14 +73,13 @@ function formaterTexteIA(texte) {
 }
 
 function afficherMessage(texte, type, estHTMLBrut) {
-    if (!chatWindow) return;
     const div = document.createElement('div');
     div.className = 'message ' + (type === 'user' ? 'user-msg' : 'ia-msg');
 
     if (type === 'user') {
-        div.textContent = String(texte ?? '');
+        div.textContent = texte;
     } else if (estHTMLBrut) {
-        div.innerHTML = String(texte ?? '');
+        div.innerHTML = texte;
     } else {
         div.innerHTML = formaterTexteIA(texte);
     }
@@ -92,7 +89,6 @@ function afficherMessage(texte, type, estHTMLBrut) {
 }
 
 function traiterDemande() {
-    if (!inputField) return;
     const texte = inputField.value.trim();
     if (!texte) return;
 
@@ -102,7 +98,7 @@ function traiterDemande() {
 
     if (typeof CommandesLea !== 'undefined') {
         const commande = CommandesLea.traiter(texte);
-        if (commande && commande.gere) {
+        if (commande.gere) {
             ajouterLog('Traité par CommandesLea');
             mettreAJourTelemetrie(null, 'CommandesLea');
             afficherMessage(commande.message, 'ia');
@@ -110,7 +106,7 @@ function traiterDemande() {
         }
     }
 
-    const resultat = ia.analyser(texte) || {};
+    const resultat = ia.analyser(texte);
     const contenuMessage = resultat.message || resultat.msg || 'Je ne comprends pas.';
 
     if (Array.isArray(resultat.raisonnement)) {
@@ -125,7 +121,6 @@ function traiterDemande() {
     if (typeof CommandesLea !== 'undefined' && resultat.statut === 'OK') {
         const exclu = CommandesLea.detecterExclusion(texte);
         if (exclu && resultat.module === exclu) {
-            ia.enAttente = null;
             ajouterLog('Exclusion détectée pour ' + exclu);
             afficherMessage('Module **' + exclu + '** exclu. Précise ce que tu veux à la place.', 'ia');
             return;
@@ -185,7 +180,7 @@ if (resetBtn) {
         if (typeof CommandesLea !== 'undefined') {
             CommandesLea.reinitialiserFaits();
         }
-        if (chatWindow) chatWindow.innerHTML = '';
+        chatWindow.innerHTML = '';
         if (brainLogs) brainLogs.innerHTML = '';
         mettreAJourTelemetrie(null, 'Reset');
         afficherMessage('Mémoire réinitialisée. Système **Léa** prêt.', 'ia');
@@ -195,7 +190,7 @@ if (resetBtn) {
 document.querySelectorAll('.quick-btn').forEach(function (btn) {
     btn.addEventListener('click', function () {
         const exemple = btn.getAttribute('data-prompt');
-        if (exemple && inputField) {
+        if (exemple) {
             inputField.value = exemple;
             traiterDemande();
         }
@@ -207,22 +202,16 @@ if (sendBtn) {
 }
 
 if (inputField) {
-    inputField.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' && !e.shiftKey) {
+    inputField.addEventListener('keypress', function (e) {
+        if (e.key === 'Enter') {
             e.preventDefault();
             traiterDemande();
         }
     });
 }
 
-function initialiserInterface() {
+window.addEventListener('DOMContentLoaded', function () {
     mettreAJourTelemetrie(null, 'Démarrage');
     ajouterLog('Initialisation de Léa AI terminée');
     afficherMessage('Bonjour, je suis **Léa**. Que veux-tu créer ou analyser ?', 'ia');
-}
-
-if (document.readyState === 'loading') {
-    window.addEventListener('DOMContentLoaded', initialiserInterface);
-} else {
-    initialiserInterface();
-}
+});
