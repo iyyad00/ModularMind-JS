@@ -23,63 +23,249 @@ const ModulesLea = {
 
     echapper: function (texte) {
         let s = String(texte || '');
-        s = s.split('&').join('&');
-        s = s.split('<').join('<');
-        s = s.split('>').join('>');
-        s = s.split(String.fromCharCode(34)).join('"');
+        s = s.split('&').join('&amp;');
+        s = s.split('<').join('&lt;');
+        s = s.split('>').join('&gt;');
+        s = s.split(String.fromCharCode(34)).join('&quot;');
         return s;
     },
 
+    extraireParametres: function (phrase) {
+        const brut = String(phrase || '');
+        const min = brut.toLowerCase();
+
+        // Détection de couleur demandée dans la phrase
+        let couleur = '#7aa2f7';
+        if (min.indexOf('rouge') !== -1) couleur = '#f7768e';
+        else if (min.indexOf('vert') !== -1) couleur = '#4ade80';
+        else if (min.indexOf('violet') !== -1 || min.indexOf('mauve') !== -1) couleur = '#bb9af7';
+        else if (min.indexOf('orange') !== -1) couleur = '#ff9e64';
+        else if (min.indexOf('jaune') !== -1) couleur = '#e0af68';
+        else if (min.indexOf('rose') !== -1) couleur = '#f472b6';
+
+        // Détection d'un texte personnalisé entre guillemets
+        let libelle = 'Action';
+        const debutG = brut.indexOf('"');
+        const finG = debutG !== -1 ? brut.indexOf('"', debutG + 1) : -1;
+        if (debutG !== -1 && finG > debutG + 1) {
+            libelle = brut.slice(debutG + 1, finG);
+        }
+
+        // Détection d'un nombre (ex: "formulaire 4 champs" ou "grille 3")
+        const matchNb = min.match(/\b([2-8])\b/);
+        const nombre = matchNb ? parseInt(matchNb[1], 10) : 3;
+
+        return {
+            texteMin: min,
+            couleur: couleur,
+            libelle: libelle,
+            nombre: nombre
+        };
+    },
+
     genererCode: function (phrase) {
-        const texte = String(phrase || '').toLowerCase();
+        const params = this.extraireParametres(phrase);
+        const min = params.texteMin;
         const idBloc = 'code-lea-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
 
-        let titre = 'Bouton interactif (HTML + CSS + JS)';
-        let apercu = [
-            '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">',
-            '<button type="button" onclick="var c=this.nextElementSibling.querySelector(\'strong\');c.textContent=Number(c.textContent)+1;" style="padding:10px 18px;border-radius:10px;border:none;background:#7aa2f7;color:#0b0e14;font-weight:600;cursor:pointer;">Tester le clic</button>',
-            '<span style="font-size:0.9rem;color:#9aa3b2;">Clics : <strong>0</strong></span>',
-            '</div>'
-        ].join('');
+        let titre = '';
+        let apercu = '';
+        let code = '';
 
-        let code = [
-            '<button id="btn-action" class="btn-lea">Cliquer ici</button>',
-            '<p id="etat-action">Clics : 0</p>',
-            '',
-            '<style>',
-            '.btn-lea {',
-            '  padding: 10px 18px;',
-            '  border-radius: 10px;',
-            '  border: none;',
-            '  background: #7aa2f7;',
-            '  color: #0b0e14;',
-            '  font-weight: 600;',
-            '  cursor: pointer;',
-            '}',
-            '.btn-lea:hover { opacity: 0.9; }',
-            '</style>',
-            '',
-            '<script>',
-            'let compteur = 0;',
-            'document.getElementById("btn-action").addEventListener("click", () => {',
-            '  compteur += 1;',
-            '  document.getElementById("etat-action").textContent = "Clics : " + compteur;',
-            '});',
-            '</script>'
-        ].join('\n');
-
-        if (texte.indexOf('carte') !== -1 || texte.indexOf('card') !== -1 || texte.indexOf('profil') !== -1) {
-            titre = 'Carte profil responsive (HTML + CSS)';
+        // 1. Jeu de Morpion (Tic-Tac-Toe) complet et jouable
+        if (min.indexOf('morpion') !== -1 || min.indexOf('tic') !== -1 || min.indexOf('jeu') !== -1) {
+            const idGrille = 'ttt-' + Date.now();
+            titre = 'Jeu de Morpion complet (HTML + CSS + JS)';
             apercu = [
-                '<div style="max-width:280px;padding:16px;border-radius:14px;background:#181c28;border:1px solid rgba(122,162,247,0.35);color:#eef1f6;">',
-                '<div style="font-weight:700;font-size:1rem;">Léa AI</div>',
-                '<div style="color:#9aa3b2;font-size:0.85rem;margin-top:4px;">Assistant local modulaire</div>',
+                '<div id="' + idGrille + '" style="display:inline-block;">',
+                '<div class="ttt-info" style="margin-bottom:8px;font-size:0.9rem;color:#c9d2e3;">Tour : <strong>X</strong></div>',
+                '<div style="display:grid;grid-template-columns:repeat(3,54px);gap:6px;">',
+                '<button type="button" class="ttt-cell" style="width:54px;height:54px;border-radius:8px;border:1px solid #384461;background:#1a202e;color:#eef1f6;font-size:1.25rem;font-weight:700;cursor:pointer;"></button>'.repeat(9),
+                '</div>',
+                '<button type="button" class="ttt-reset" style="margin-top:8px;padding:5px 10px;border-radius:6px;border:1px solid #384461;background:#161b26;color:#eef1f6;font-size:0.8rem;cursor:pointer;">Rejouer</button>',
                 '</div>'
             ].join('');
+
+            // Activation interactive immédiate après insertion dans le DOM
+            setTimeout(function () {
+                const root = document.getElementById(idGrille);
+                if (!root) return;
+                const cells = root.querySelectorAll('.ttt-cell');
+                const info = root.querySelector('.ttt-info');
+                const reset = root.querySelector('.ttt-reset');
+                let tour = 'X';
+                let fini = false;
+                const combos = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+                function verifier() {
+                    for (let i = 0; i < combos.length; i++) {
+                        const a = cells[combos[i][0]].textContent;
+                        const b = cells[combos[i][1]].textContent;
+                        const c = cells[combos[i][2]].textContent;
+                        if (a && a === b && b === c) return a;
+                    }
+                    let plein = true;
+                    cells.forEach(function (el) { if (!el.textContent) plein = false; });
+                    return plein ? 'NUL' : null;
+                }
+
+                cells.forEach(function (cell) {
+                    cell.addEventListener('click', function () {
+                        if (fini || cell.textContent) return;
+                        cell.textContent = tour;
+                        cell.style.color = tour === 'X' ? params.couleur : '#4ade80';
+                        const res = verifier();
+                        if (res === 'NUL') {
+                            info.innerHTML = 'Match nul !';
+                            fini = true;
+                        } else if (res) {
+                            info.innerHTML = 'Gagnant : <strong>' + res + '</strong>';
+                            fini = true;
+                        } else {
+                            tour = tour === 'X' ? 'O' : 'X';
+                            info.innerHTML = 'Tour : <strong>' + tour + '</strong>';
+                        }
+                    });
+                });
+
+                reset.addEventListener('click', function () {
+                    cells.forEach(function (c) { c.textContent = ''; });
+                    tour = 'X';
+                    fini = false;
+                    info.innerHTML = 'Tour : <strong>X</strong>';
+                });
+            }, 30);
+
+            code = [
+                '<div id="jeu">',
+                '  <p id="statut">Tour : X</p>',
+                '  <div class="grille">',
+                '    <button class="case"></button><button class="case"></button><button class="case"></button>',
+                '    <button class="case"></button><button class="case"></button><button class="case"></button>',
+                '    <button class="case"></button><button class="case"></button><button class="case"></button>',
+                '  </div>',
+                '</div>',
+                '',
+                '<style>',
+                '.grille { display: grid; grid-template-columns: repeat(3, 60px); gap: 6px; }',
+                '.case { width: 60px; height: 60px; font-size: 1.4rem; font-weight: bold; cursor: pointer; }',
+                '</style>',
+                '',
+                '<script>',
+                'let joueur = "X";',
+                'const cases = document.querySelectorAll(".case");',
+                'const statut = document.getElementById("statut");',
+                'const lignes = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];',
+                'cases.forEach(c => c.addEventListener("click", () => {',
+                '  if (c.textContent) return;',
+                '  c.textContent = joueur;',
+                '  const gagne = lignes.some(([a,b,d]) => cases[a].textContent && cases[a].textContent === cases[b].textContent && cases[a].textContent === cases[d].textContent);',
+                '  if (gagne) { statut.textContent = "Gagnant : " + joueur; return; }',
+                '  joueur = joueur === "X" ? "O" : "X";',
+                '  statut.textContent = "Tour : " + joueur;',
+                '}));',
+                '</script>'
+            ].join('\n');
+        }
+        // 2. Liste de tâches (Todo-list) dynamique
+        else if (min.indexOf('todo') !== -1 || min.indexOf('tache') !== -1 || min.indexOf('tâche') !== -1 || min.indexOf('liste') !== -1) {
+            const idTodo = 'todo-' + Date.now();
+            titre = 'Todo-list dynamique (HTML + CSS + JS)';
+            apercu = [
+                '<div id="' + idTodo + '" style="max-width:300px;">',
+                '<div style="display:flex;gap:6px;">',
+                '<input type="text" placeholder="Nouvelle tâche..." style="flex:1;padding:7px 10px;border-radius:8px;border:1px solid #2b3245;background:#111520;color:#eef1f6;">',
+                '<button type="button" style="padding:7px 12px;border-radius:8px;border:none;background:' + params.couleur + ';color:#0b0e14;font-weight:700;cursor:pointer;">+</button>',
+                '</div>',
+                '<ul style="list-style:none;margin-top:8px;display:flex;flex-direction:column;gap:4px;"></ul>',
+                '</div>'
+            ].join('');
+
+            setTimeout(function () {
+                const root = document.getElementById(idTodo);
+                if (!root) return;
+                const inp = root.querySelector('input');
+                const btn = root.querySelector('button');
+                const ul = root.querySelector('ul');
+                btn.addEventListener('click', function () {
+                    const v = inp.value.trim();
+                    if (!v) return;
+                    const li = document.createElement('li');
+                    li.textContent = '• ' + v;
+                    li.style.cssText = 'padding:6px 8px;border-radius:6px;background:#1a202e;font-size:0.86rem;cursor:pointer;';
+                    li.addEventListener('click', function () { li.remove(); });
+                    ul.appendChild(li);
+                    inp.value = '';
+                });
+            }, 30);
+
+            code = [
+                '<input id="tache" placeholder="Nouvelle tâche...">',
+                '<button id="ajouter">Ajouter</button>',
+                '<ul id="liste"></ul>',
+                '',
+                '<script>',
+                'document.getElementById("ajouter").addEventListener("click", () => {',
+                '  const input = document.getElementById("tache");',
+                '  if (!input.value.trim()) return;',
+                '  const li = document.createElement("li");',
+                '  li.textContent = input.value;',
+                '  li.onclick = () => li.remove();',
+                '  document.getElementById("liste").appendChild(li);',
+                '  input.value = "";',
+                '});',
+                '</script>'
+            ].join('\n');
+        }
+        // 3. Formulaire paramétrable (nombre de champs selon la phrase)
+        else if (min.indexOf('formulaire') !== -1 || min.indexOf('form') !== -1 || min.indexOf('inscription') !== -1 || min.indexOf('contact') !== -1) {
+            const nbChamps = params.nombre;
+            titre = 'Formulaire sur mesure (' + nbChamps + ' champs)';
+            const nomsChamps = ['Nom', 'Email', 'Sujet', 'Téléphone', 'Ville', 'Message', 'Site web', 'Code'];
+            const champsHTML = [];
+            const champsCode = [];
+            for (let i = 0; i < nbChamps; i++) {
+                const label = nomsChamps[i] || ('Champ ' + (i + 1));
+                champsHTML.push('<input type="text" placeholder="' + label + '" required style="padding:8px 10px;border-radius:8px;border:1px solid #2b3245;background:#111520;color:#eef1f6;">');
+                champsCode.push('  <input type="text" name="champ_' + (i + 1) + '" placeholder="' + label + '" required>');
+            }
+
+            apercu = [
+                '<form onsubmit="event.preventDefault();this.querySelector(\'span\').textContent=\'Formulaire validé !\';" style="display:flex;flex-direction:column;gap:8px;max-width:280px;">',
+                champsHTML.join(''),
+                '<button type="submit" style="padding:9px 14px;border-radius:8px;border:none;background:' + params.couleur + ';color:#0b0e14;font-weight:700;cursor:pointer;">' + this.echapper(params.libelle) + '</button>',
+                '<span style="font-size:0.84rem;color:' + params.couleur + ';"></span>',
+                '</form>'
+            ].join('');
+
+            code = [
+                '<form id="custom-form">',
+                champsCode.join('\n'),
+                '  <button type="submit">' + params.libelle + '</button>',
+                '</form>',
+                '',
+                '<script>',
+                'document.getElementById("custom-form").addEventListener("submit", (e) => {',
+                '  e.preventDefault();',
+                '  alert("Formulaire envoyé !");',
+                '});',
+                '</script>'
+            ].join('\n');
+        }
+        // 4. Carte profil paramétrée
+        else if (min.indexOf('carte') !== -1 || min.indexOf('card') !== -1 || min.indexOf('profil') !== -1) {
+            titre = 'Carte profil personnalisée';
+            apercu = [
+                '<div style="max-width:280px;padding:16px;border-radius:14px;background:#181c28;border:1px solid ' + params.couleur + ';color:#eef1f6;">',
+                '<div style="font-weight:700;font-size:1rem;color:' + params.couleur + ';">' + this.echapper(params.libelle === 'Action' ? 'Léa AI' : params.libelle) + '</div>',
+                '<div style="color:#9aa3b2;font-size:0.85rem;margin-top:4px;">Composant assemblé selon ta demande.</div>',
+                '</div>'
+            ].join('');
+
             code = [
                 '<article class="profil-card">',
-                '  <h3>Léa AI</h3>',
-                '  <p>Assistant local modulaire</p>',
+                '  <h3>' + (params.libelle === 'Action' ? 'Léa AI' : params.libelle) + '</h3>',
+                '  <p>Composant assemblé selon ta demande.</p>',
                 '</article>',
                 '',
                 '<style>',
@@ -88,56 +274,45 @@ const ModulesLea = {
                 '  padding: 16px;',
                 '  border-radius: 14px;',
                 '  background: #181c28;',
+                '  border: 1px solid ' + params.couleur + ';',
                 '  color: #eef1f6;',
                 '}',
-                '.profil-card p { color: #9aa3b2; margin-top: 4px; }',
                 '</style>'
             ].join('\n');
-        } else if (texte.indexOf('formulaire') !== -1 || texte.indexOf('form') !== -1 || texte.indexOf('contact') !== -1) {
-            titre = 'Formulaire de contact (HTML + CSS + JS)';
+        }
+        // 5. Bouton interactif paramétré (couleur et libellé extraits de la phrase)
+        else {
+            const texteBtn = params.libelle === 'Action' ? 'Cliquer ici' : params.libelle;
+            titre = 'Bouton interactif personnalisé';
             apercu = [
-                '<form onsubmit="event.preventDefault();this.querySelector(\'span\').textContent=\'Message envoyé !\';" style="display:flex;flex-direction:column;gap:8px;max-width:280px;">',
-                '<input type="text" placeholder="Ton nom" required style="padding:8px 10px;border-radius:8px;border:1px solid #2b3245;background:#111520;color:#eef1f6;">',
-                '<button type="submit" style="padding:8px 14px;border-radius:8px;border:none;background:#7aa2f7;color:#0b0e14;font-weight:600;cursor:pointer;">Envoyer</button>',
-                '<span style="font-size:0.85rem;color:#7aa2f7;"></span>',
-                '</form>'
-            ].join('');
-            code = [
-                '<form id="form-contact">',
-                '  <input type="text" id="nom" placeholder="Ton nom" required>',
-                '  <button type="submit">Envoyer</button>',
-                '  <p id="retour"></p>',
-                '</form>',
-                '',
-                '<script>',
-                'document.getElementById("form-contact").addEventListener("submit", (e) => {',
-                '  e.preventDefault();',
-                '  const nom = document.getElementById("nom").value.trim();',
-                '  document.getElementById("retour").textContent = "Merci " + nom + " !";',
-                '});',
-                '</script>'
-            ].join('\n');
-        } else if (texte.indexOf('compteur') !== -1 || texte.indexOf('counter') !== -1) {
-            titre = 'Compteur + / - (HTML + CSS + JS)';
-            apercu = [
-                '<div style="display:flex;align-items:center;gap:10px;">',
-                '<button type="button" onclick="var s=this.nextElementSibling;s.textContent=Number(s.textContent)-1;" style="padding:6px 12px;border-radius:8px;border:1px solid #2b3245;background:#181c28;color:#eef1f6;cursor:pointer;">-</button>',
-                '<span style="font-weight:700;min-width:24px;text-align:center;">0</span>',
-                '<button type="button" onclick="var s=this.previousElementSibling;s.textContent=Number(s.textContent)+1;" style="padding:6px 12px;border-radius:8px;border:1px solid #2b3245;background:#7aa2f7;color:#0b0e14;font-weight:700;cursor:pointer;">+</button>',
+                '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">',
+                '<button type="button" onclick="var c=this.nextElementSibling.querySelector(\'strong\');c.textContent=Number(c.textContent)+1;" style="padding:10px 18px;border-radius:10px;border:none;background:' + params.couleur + ';color:#0b0e14;font-weight:700;cursor:pointer;">' + this.echapper(texteBtn) + '</button>',
+                '<span style="font-size:0.9rem;color:#9aa3b2;">Clics : <strong>0</strong></span>',
                 '</div>'
             ].join('');
+
             code = [
-                '<div class="compteur">',
-                '  <button id="moins">-</button>',
-                '  <span id="valeur">0</span>',
-                '  <button id="plus">+</button>',
-                '</div>',
+                '<button id="btn-action" class="btn-lea">' + texteBtn + '</button>',
+                '<p id="etat-action">Clics : 0</p>',
+                '',
+                '<style>',
+                '.btn-lea {',
+                '  padding: 10px 18px;',
+                '  border-radius: 10px;',
+                '  border: none;',
+                '  background: ' + params.couleur + ';',
+                '  color: #0b0e14;',
+                '  font-weight: 700;',
+                '  cursor: pointer;',
+                '}',
+                '</style>',
                 '',
                 '<script>',
-                'let val = 0;',
-                'const spanVal = document.getElementById("valeur");',
-                'document.getElementById("plus").addEventListener("click", () => { val++; spanVal.textContent = val; });',
-                'document.getElementById("moins").addEventListener("click", () => { val--; spanVal.textContent = val; });',
+                'let compteur = 0;',
+                'document.getElementById("btn-action").addEventListener("click", () => {',
+                '  compteur += 1;',
+                '  document.getElementById("etat-action").textContent = "Clics : " + compteur;',
+                '});',
                 '</script>'
             ].join('\n');
         }
