@@ -1,54 +1,60 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Léa AI — ModularMind</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Léa AI — ModularMind JS</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div class="app-container">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="status-dot"></span>
+        <h1>Léa AI</h1>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="toggle-logs-btn" class="btn-secondary">Logs / Cerveau</button>
+        <button type="button" id="reset-btn" class="btn-secondary">Reset mémoire</button>
+      </div>
+    </header>
 
-    <div id="app">
+    <main class="main-layout">
+      <section class="chat-panel">
+        <div id="chat-window" class="chat-window" aria-live="polite"></div>
 
-        <header>
-            <h1>Léa AI</h1>
-            <div class="header-actions">
-                <button type="button" id="toggle-logs-btn" title="Afficher ou masquer le cerveau en direct">Logs / Cerveau</button>
-                <button type="button" id="reset-btn" title="Réinitialiser la mémoire">Reset mémoire</button>
-            </div>
-        </header>
+        <div class="quick-actions">
+          <button type="button" class="quick-btn" data-prompt="calcule 24*9">Calcul</button>
+          <button type="button" class="quick-btn" data-prompt="genere un bouton interactif">Code</button>
+          <button type="button" class="quick-btn" data-prompt="cree une palette de couleurs">Design</button>
+          <button type="button" class="quick-btn" data-prompt="analyse une image">Vision</button>
+        </div>
 
-        <main id="chat-window">
-        </main>
+        <div class="input-bar">
+          <input
+            type="text"
+            id="user-input"
+            placeholder="Décris ton besoin..."
+            autocomplete="off"
+          >
+          <button type="button" id="send-btn" class="btn-primary">Envoyer</button>
+        </div>
+      </section>
 
-        <aside id="brain-panel" class="brain-panel hidden" aria-label="Cerveau et logs en direct">
-            <div class="brain-header">
-                <strong>Cerveau & Logs en direct</strong>
-                <button type="button" id="clear-logs-btn" class="mini-btn">Effacer logs</button>
-            </div>
-            <div id="brain-telemetry" class="brain-telemetry">En attente d'une analyse...</div>
-            <div id="brain-logs" class="brain-logs"></div>
-        </aside>
+      <aside id="brain-panel" class="brain-panel hidden">
+        <div class="brain-header">
+          <h2>Cerveau &amp; Logs</h2>
+          <button type="button" id="clear-logs-btn" class="btn-secondary">Vider</button>
+        </div>
+        <div id="brain-telemetry" class="brain-telemetry"></div>
+        <div id="brain-logs" class="brain-logs"></div>
+      </aside>
+    </main>
+  </div>
 
-        <footer id="input-area">
-            <div class="quick-prompts" aria-label="Exemples rapides">
-                <button type="button" class="quick-btn" data-prompt="calcule 24*9">Calcul</button>
-                <button type="button" class="quick-btn" data-prompt="génère un bouton moderne">Code</button>
-                <button type="button" class="quick-btn" data-prompt="crée une palette de couleurs">Design</button>
-                <button type="button" class="quick-btn" data-prompt="analyse une image">Vision</button>
-            </div>
-            <div class="input-wrapper">
-                <input type="text" id="user-input" placeholder="Décris ton besoin...">
-                <button type="button" id="send-btn">Envoyer</button>
-            </div>
-        </footer>
-
-    </div>
-
-    <script src="analyseur.js"></script>
-    <script src="modules.js"></script>
-    <script src="commandes.js"></script>
-    <script src="main.js"></script>
-
+  <script src="analyseur.js"></script>
+  <script src="commandes.js"></script>
+  <script src="modules.js"></script>
+  <script src="main.js"></script>
 </body>
 </html>
