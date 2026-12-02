@@ -19,7 +19,7 @@ function ajouterLog(texte) {
     });
     const ligne = document.createElement('div');
     ligne.className = 'log-line';
-    ligne.textContent = '[' + heure + '] ' + texte;
+    ligne.textContent = '[' + heure + '] ' + String(texte);
     brainLogs.prepend(ligne);
 }
 
@@ -49,7 +49,7 @@ function remplacerTout(chaine, cible, remplacement) {
 }
 
 function echapperHTML(str) {
-    let s = String(str);
+    let s = String(str ?? '');
     s = remplacerTout(s, '&', '&');
     s = remplacerTout(s, '<', '<');
     s = remplacerTout(s, '>', '>');
@@ -75,13 +75,14 @@ function formaterTexteIA(texte) {
 }
 
 function afficherMessage(texte, type, estHTMLBrut) {
+    if (!chatWindow) return;
     const div = document.createElement('div');
     div.className = 'message ' + (type === 'user' ? 'user-msg' : 'ia-msg');
 
     if (type === 'user') {
-        div.textContent = texte;
+        div.textContent = String(texte ?? '');
     } else if (estHTMLBrut) {
-        div.innerHTML = texte;
+        div.innerHTML = String(texte ?? '');
     } else {
         div.innerHTML = formaterTexteIA(texte);
     }
@@ -91,6 +92,7 @@ function afficherMessage(texte, type, estHTMLBrut) {
 }
 
 function traiterDemande() {
+    if (!inputField) return;
     const texte = inputField.value.trim();
     if (!texte) return;
 
@@ -100,7 +102,7 @@ function traiterDemande() {
 
     if (typeof CommandesLea !== 'undefined') {
         const commande = CommandesLea.traiter(texte);
-        if (commande.gere) {
+        if (commande && commande.gere) {
             ajouterLog('Traité par CommandesLea');
             mettreAJourTelemetrie(null, 'CommandesLea');
             afficherMessage(commande.message, 'ia');
@@ -108,7 +110,7 @@ function traiterDemande() {
         }
     }
 
-    const resultat = ia.analyser(texte);
+    const resultat = ia.analyser(texte) || {};
     const contenuMessage = resultat.message || resultat.msg || 'Je ne comprends pas.';
 
     if (Array.isArray(resultat.raisonnement)) {
@@ -123,6 +125,7 @@ function traiterDemande() {
     if (typeof CommandesLea !== 'undefined' && resultat.statut === 'OK') {
         const exclu = CommandesLea.detecterExclusion(texte);
         if (exclu && resultat.module === exclu) {
+            ia.enAttente = null;
             ajouterLog('Exclusion détectée pour ' + exclu);
             afficherMessage('Module **' + exclu + '** exclu. Précise ce que tu veux à la place.', 'ia');
             return;
@@ -182,7 +185,7 @@ if (resetBtn) {
         if (typeof CommandesLea !== 'undefined') {
             CommandesLea.reinitialiserFaits();
         }
-        chatWindow.innerHTML = '';
+        if (chatWindow) chatWindow.innerHTML = '';
         if (brainLogs) brainLogs.innerHTML = '';
         mettreAJourTelemetrie(null, 'Reset');
         afficherMessage('Mémoire réinitialisée. Système **Léa** prêt.', 'ia');
@@ -192,7 +195,7 @@ if (resetBtn) {
 document.querySelectorAll('.quick-btn').forEach(function (btn) {
     btn.addEventListener('click', function () {
         const exemple = btn.getAttribute('data-prompt');
-        if (exemple) {
+        if (exemple && inputField) {
             inputField.value = exemple;
             traiterDemande();
         }
@@ -204,16 +207,22 @@ if (sendBtn) {
 }
 
 if (inputField) {
-    inputField.addEventListener('keypress', function (e) {
-        if (e.key === 'Enter') {
+    inputField.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
             traiterDemande();
         }
     });
 }
 
-window.addEventListener('DOMContentLoaded', function () {
+function initialiserInterface() {
     mettreAJourTelemetrie(null, 'Démarrage');
     ajouterLog('Initialisation de Léa AI terminée');
     afficherMessage('Bonjour, je suis **Léa**. Que veux-tu créer ou analyser ?', 'ia');
-});
+}
+
+if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', initialiserInterface);
+} else {
+    initialiserInterface();
+}
