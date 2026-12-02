@@ -53,15 +53,15 @@ function echapperHTML(str) {
     s = remplacerTout(s, '&', '&');
     s = remplacerTout(s, '<', '<');
     s = remplacerTout(s, '>', '>');
-    s = remplacerTout(s, '"', '"');
-    s = remplacerTout(s, "'", ''');
+    s = remplacerTout(s, String.fromCharCode(34), '"');
+    s = remplacerTout(s, String.fromCharCode(39), ''');
     return s;
 }
 
 function formaterTexteIA(texte) {
     let propre = echapperHTML(texte);
-    propre = remplacerTout(propre, '\r\n', '<br>');
-    propre = remplacerTout(propre, '\n', '<br>');
+    propre = remplacerTout(propre, String.fromCharCode(13, 10), '<br>');
+    propre = remplacerTout(propre, String.fromCharCode(10), '<br>');
     const parties = propre.split('**');
     let sortie = '';
     for (let i = 0; i < parties.length; i++) {
@@ -96,7 +96,7 @@ function traiterDemande() {
 
     afficherMessage(texte, 'user');
     inputField.value = '';
-    ajouterLog('Entrée utilisateur : "' + texte + '"');
+    ajouterLog('Entrée utilisateur : ' + texte);
 
     if (typeof CommandesLea !== 'undefined') {
         const commande = CommandesLea.traiter(texte);
@@ -109,7 +109,7 @@ function traiterDemande() {
     }
 
     const resultat = ia.analyser(texte);
-    const contenuMessage = resultat.message || resultat.msg || "Je n'ai pas compris.";
+    const contenuMessage = resultat.message || resultat.msg || 'Je ne comprends pas.';
 
     if (Array.isArray(resultat.raisonnement)) {
         for (let i = 0; i < resultat.raisonnement.length; i++) {
@@ -124,7 +124,7 @@ function traiterDemande() {
         const exclu = CommandesLea.detecterExclusion(texte);
         if (exclu && resultat.module === exclu) {
             ajouterLog('Exclusion détectée pour ' + exclu);
-            afficherMessage("Noté, je n'activerai pas le module **" + exclu + "**. Précise ce que tu veux à la place.", 'ia');
+            afficherMessage('Module **' + exclu + '** exclu. Précise ce que tu veux à la place.', 'ia');
             return;
         }
     }
@@ -154,10 +154,10 @@ window.confirmerAction = function (choix) {
         afficherMessage('<strong>Module ' + echapperHTML(moduleCible) + ' activé :</strong>' + renduModule, 'ia', true);
     } else if (choix && !moduleCible) {
         ajouterLog('Confirmation OUI sans module en attente');
-        afficherMessage("Aucun module en attente de confirmation.", 'ia');
+        afficherMessage('Aucun module en attente de confirmation.', 'ia');
     } else {
         ajouterLog('Confirmation NON -> action annulée');
-        afficherMessage("D'accord, précise un peu plus ta demande.", 'ia');
+        afficherMessage('Action annulée. Précise ta demande.', 'ia');
     }
 
     ia.enAttente = null;
@@ -185,7 +185,7 @@ if (resetBtn) {
         chatWindow.innerHTML = '';
         if (brainLogs) brainLogs.innerHTML = '';
         mettreAJourTelemetrie(null, 'Reset');
-        afficherMessage("Mémoire réinitialisée. Système **Léa** prêt.", 'ia');
+        afficherMessage('Mémoire réinitialisée. Système **Léa** prêt.', 'ia');
     });
 }
 
@@ -214,3 +214,6 @@ if (inputField) {
 
 window.addEventListener('DOMContentLoaded', function () {
     mettreAJourTelemetrie(null, 'Démarrage');
+    ajouterLog('Initialisation de Léa AI terminée');
+    afficherMessage('Bonjour, je suis **Léa**. Que veux-tu créer ou analyser ?', 'ia');
+});
