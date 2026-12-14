@@ -24,7 +24,7 @@
           Continuer avec Google
         </button>
         <button type="button" id="login-guest-btn" class="auth-btn auth-guest">
-          Continuer en invité (0 €)
+          Continuer en invité
         </button>
 
         <div class="auth-divider"><span>ou</span></div>
@@ -46,17 +46,27 @@
 
       <button type="button" id="install-hint-btn" class="desktop-link">
         Installer l'application (raccourci / PWA)
-      </p>
+      </button>
       <p id="install-feedback" class="install-feedback hidden"></p>
     </div>
 
     <div class="welcome-right" aria-hidden="true">
       <div class="preview-card">
         <div class="preview-header">
-          <span>Aperçu vivant — ModularMind JS</span>
+          <span>Aperçu vidéo — ModularMind JS</span>
           <span class="preview-pill">Local</span>
         </div>
-        <canvas id="bg-anim-canvas" width="460" height="320"></canvas>
+        <video
+          class="preview-video"
+          autoplay
+          loop
+          muted
+          playsinline
+          poster="lea_ai_promo/lea_ai_promo.gif"
+        >
+          <source src="lea_ai_promo/lea_ai_promo.mp4" type="video/mp4">
+          <img src="lea_ai_promo/lea_ai_promo.gif" alt="Aperçu Léa AI">
+        </video>
         <div class="preview-caption">
           Analyse d'intention • Calcul & mémoire • Génération de composants
         </div>
