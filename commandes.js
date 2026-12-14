@@ -1,5 +1,5 @@
 /**
- * Léa AI — Mémoire active et commandes locales (100% navigateur)
+ * Léa AI — Mémoire active, conversation de base et commandes locales (100% navigateur)
  */
 const CommandesLea = {
     cleMemoire: "lea_ai_faits_v1",
@@ -25,9 +25,6 @@ const CommandesLea = {
         localStorage.removeItem(this.cleMemoire);
     },
 
-    /**
-     * Évalue une expression mathématique simple de façon sécurisée (chiffres et +-* /().)
-     */
     evaluerCalcul(expression) {
         const propre = expression.replace(/,/g, ".").trim();
         if (!/^[0-9+\-*/().\s]+$/.test(propre)) return null;
@@ -40,9 +37,6 @@ const CommandesLea = {
         }
     },
 
-    /**
-     * Détecte si l'utilisateur rejette explicitement un module
-     */
     detecterExclusion(phrase) {
         const p = phrase.toLowerCase();
         if (/(pas de|sans|evite|évite)\s+(design|palette|couleur|charte)/i.test(p)) return "Design";
@@ -51,14 +45,40 @@ const CommandesLea = {
         return null;
     },
 
-    /**
-     * Traite les commandes directes et la mémoire avant l'orchestrateur
-     * Retourne { gere: boolean, message?: string }
-     */
     traiter(phrase) {
         const texte = phrase.trim();
         const lower = texte.toLowerCase();
         const faits = this.chargerFaits();
+
+        // 0. Salutations et échanges courants
+        if (/^(bonjour|bonsoir|salut|coucou|hey|yo|hello|hi)\b/i.test(lower)) {
+            const prenom = faits.profil && faits.profil.prenom ? ` **${faits.profil.prenom}**` : "";
+            return {
+                gere: true,
+                message: `Bonjour${prenom} ! Comment puis-je t'aider aujourd'hui ? Tu peux me demander du **code**, du **design**, de la **vision**, un **calcul** ou de retenir une info.`
+            };
+        }
+
+        if (/^(ca va|ça va|comment ca va|comment ça va|tu vas bien)/i.test(lower)) {
+            return {
+                gere: true,
+                message: "Tout tourne nickel en local ! Et toi, qu'est-ce qu'on crée ou teste aujourd'hui ?"
+            };
+        }
+
+        if (/^(merci|merci beaucoup|thanks|super|nickel|parfait)/i.test(lower)) {
+            return {
+                gere: true,
+                message: "Avec plaisir ! Dis-moi si tu veux lancer un module ou tester autre chose."
+            };
+        }
+
+        if (/^(aide|help|que sais-tu faire|tu fais quoi)/i.test(lower)) {
+            return {
+                gere: true,
+                message: "Je peux répondre aux salutations, faire des calculs, mémoriser des notes, donner l'heure/date et activer **Développement**, **Design** ou **Vision**."
+            };
+        }
 
         // 1. Mémoriser son prénom / nom
         const matchNom = texte.match(/^(?:je m'appelle|mon nom est)\s+([a-zà-ÿ0-9_-]+)/i);
@@ -71,7 +91,7 @@ const CommandesLea = {
             };
         }
 
-        // 2. Mémoriser une information ("retiens que ...", "mémorise ...")
+        // 2. Mémoriser une information
         const matchRetiens = texte.match(/^(?:retiens(?: que)?|memorise|mémorise|note(?: que)?)\s+(.+)/i);
         if (matchRetiens) {
             const info = matchRetiens[1].trim();
