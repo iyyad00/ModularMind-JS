@@ -23,7 +23,6 @@ body {
   display: none !important;
 }
 
-/* Écran d'accueil style Claude */
 .welcome-screen {
   min-height: 100vh;
   display: grid;
@@ -207,9 +206,11 @@ body {
   font-weight: 600;
 }
 
-#bg-anim-canvas {
+.preview-video {
   width: 100%;
-  height: auto;
+  aspect-ratio: 16 / 9;
+  display: block;
+  object-fit: cover;
   border-radius: 12px;
   background: #0d1017;
   border: 1px solid #22293a;
@@ -220,7 +221,6 @@ body {
   color: #9aa3b2;
 }
 
-/* Application principale */
 .app-container {
   width: 100%;
   min-height: 100vh;
@@ -423,6 +423,10 @@ body {
   gap: 10px;
 }
 
+.brain-panel.hidden {
+  display: none;
+}
+
 .brain-header {
   display: flex;
   align-items: center;
@@ -509,3 +513,4 @@ body {
     flex-basis: 100%;
   }
 }
+```[cite: 3, 6]
